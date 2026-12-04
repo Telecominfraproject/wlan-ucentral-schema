@@ -34,6 +34,28 @@ Additional JSON schema docs are generated using
 [json-schema-for-humans](https://github.com/coveooss/json-schema-for-humans) via
 the script `generate.sh`.
 
+### Schema reference site
+
+`site/` is a static, searchable reference for the configuration and state
+schemas of every wlan-ap release, with a field-level comparison between any two
+versions. A release's schema is the commit pinned by `PKG_SOURCE_VERSION` in
+`feeds/ucentral/ucentral-schema/Makefile` on that wlan-ap `release/v*` branch.
+The `Schema docs` workflow tests and builds it on every push and pull request,
+and publishes it to GitHub Pages from `main`.
+
+To build and preview it locally (Python 3 and Node.js 22 or newer, no other
+dependencies), with a wlan-ap clone that has its `release/v*` branches fetched:
+
+```sh
+python3 -m unittest discover -s tools -p 'test_*.py'
+node --test 'site/*.test.mjs'
+python3 tools/build-site.py --wlan-ap ../wlan-ap --out /tmp/schema-site
+python3 -m http.server 8000 -d /tmp/schema-site
+```
+
+Serve the built directory over HTTP; opening `index.html` as a local file does
+not work.
+
 ## Developer Notes
 
 ### Generated documentation
