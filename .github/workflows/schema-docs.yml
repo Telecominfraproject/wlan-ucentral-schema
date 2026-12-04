@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# ABOUTME: Builds the uCentral schema reference site for every wlan-ap release and publishes it to GitHub Pages.
+# ABOUTME: Every run tests and builds; only main (push, nightly, manual) deploys.
+#
+# Release schemas come from wlan-ap: each release/v* branch pins a schema commit in
+# feeds/ucentral/ucentral-schema/Makefile. The wlan-ap repository defaults to
+# <this repo's owner>/wlan-ap; set the WLAN_AP_REPO repository variable to override it
+# (for example on a fork). The nightly run picks up new wlan-ap release branches.
+
+name: Schema docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: schema-docs-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Test and build site
+    runs-on: ubuntu-latest
+    steps:
+      # Full history: a release may pin a commit that only exists on another branch,
+      # such as main-v4.2.0-LTS.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # node --test with a glob pattern needs Node 22 or newer.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Fetch wlan-ap release branches
+        env:
+          WLAN_AP_REPO: ${{ vars.WLAN_AP_REPO || format('{0}/wlan-ap', github.repository_owner) }}
+        run: |
+          set -eu
+          git init -q "$RUNNER_TEMP/wlan-ap"
+          git -C "$RUNNER_TEMP/wlan-ap" remote add origin "https://github.com/$WLAN_AP_REPO.git"
+          # Blobless: only the Makefiles the build reads are downloaded, on demand.
+          git -C "$RUNNER_TEMP/wlan-ap" fetch -q --filter=blob:none origin \
+            '+refs/heads/release/v*:refs/remotes/origin/release/v*'
+          git -C "$RUNNER_TEMP/wlan-ap" for-each-ref --format='%(refname:short)' refs/remotes/origin/release/
+
+      - name: Test
+        run: |
+          python3 -m unittest discover -s tools -p 'test_*.py'
+          node --test 'site/*.test.mjs'
+
+      - name: Build
+        run: python3 tools/build-site.py --wlan-ap "$RUNNER_TEMP/wlan-ap" --out _site
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
