@@ -229,6 +229,7 @@
                         "wpa-mixed",
                         "sae",
                         "sae-mixed",
+                        "psk-sae-compat",
                         "wpa3",
                         "wpa3-192",
                         "wpa3-mixed",
