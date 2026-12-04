@@ -182,6 +182,12 @@ for (let path in fs.glob('/sys/module/*/parameters/wed_enable')) {
 	}
 }
 
+/* WPA3 Compatibility Mode (psk-sae-compat) needs wifi-scripts that know
+ * the sae-compat encryption. */
+for (let path in [ '/lib/netifd/netifd-wireless.sh', '/usr/share/ucode/wifi/iface.uc' ])
+	if (index(fs.readfile(path) || '', 'sae-compat') >= 0)
+		capa.sae_compat = true;
+
 capa.compress_cmd = true;
 
 fs.writefile('/etc/ucentral/capabilities.json', capa);

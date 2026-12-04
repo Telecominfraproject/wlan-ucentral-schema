@@ -35,15 +35,15 @@
 	};
 
 	const BAND_CRYPTO_RESTRICTIONS = {
-		"6G": ["wpa3", "wpa3-mixed", "wpa3-192", "sae", "sae-mixed", "owe", "mpsk-radius"],
-		"HaLow": ["sae", "sae-mixed", "owe"]
+		"6G": ["wpa3", "wpa3-mixed", "wpa3-192", "sae", "sae-mixed", "psk-sae-compat", "owe", "mpsk-radius"],
+		"HaLow": ["sae", "sae-mixed", "psk-sae-compat", "owe"]
 	};
 
 	const WPA_PROTOCOLS = ["wpa", "wpa2", "wpa-mixed", "wpa3", "wpa3-mixed", "wpa3-192", "psk2-radius", "mpsk-radius"];
 	const SAE_PROTOCOLS = ["wpa3", "wpa3-192", "sae"];
 	const SAE_MIXED_PROTOCOLS = ["wpa3-mixed", "sae-mixed"];
-	const SAE_ALL_PROTOCOLS = [...SAE_PROTOCOLS, ...SAE_MIXED_PROTOCOLS];
-	const PSK_PROTOCOLS = ["psk", "psk2", "psk-mixed", "sae", "sae-mixed"];
+	const SAE_ALL_PROTOCOLS = [...SAE_PROTOCOLS, ...SAE_MIXED_PROTOCOLS, "psk-sae-compat"];
+	const PSK_PROTOCOLS = ["psk", "psk2", "psk-mixed", "sae", "sae-mixed", "psk-sae-compat"];
 
 	const HS20_AUTH_TYPES = {
 		"terms-and-conditions": "00",
@@ -324,6 +324,18 @@
 	function match_crypto(band) {
 		let crypto = validate_encryption(band);
 
+		if (crypto.proto == "psk-sae-compat") {
+			if (!capab.sae_compat) {
+				state.strict = true;
+				error('psk-sae-compat is not supported by the wifi-scripts of this device. Rejecting whole file');
+				return null;
+			}
+
+			/* wifi-scripts build the RSN Override elements per band */
+			crypto.proto = ('HaLow' == band) ? "sae" : "sae-compat";
+			return crypto;
+		}
+
 		if ('6G' == band || 'HaLow' == band) {
 			if (crypto.proto == "sae-mixed" || crypto.proto == "mpsk-radius")
 				crypto.proto = "sae";
@@ -343,6 +355,11 @@
 
 		if (ssid.encryption.proto in SAE_PROTOCOLS)
 			return 2;
+
+		/* wifi-scripts keep MFP out of the RSNE of a compatibility mode BSS
+		 * and require it in the RSN Override elements. */
+		if (ssid.encryption.proto == "psk-sae-compat")
+			return (band == "HaLow") ? 2 : null;
 
 		if (ssid.encryption.proto in SAE_MIXED_PROTOCOLS) {
 			let val = index(["disabled", "optional", "required"], ssid.encryption.ieee80211w);
