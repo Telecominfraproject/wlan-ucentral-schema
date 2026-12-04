@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: BSD-3-Clause -->
+<!-- ABOUTME: Page shell for the uCentral schema reference: header controls, field tree and field detail. -->
+<!-- ABOUTME: viewer.mjs fills it from versions.json and v/<version>/{config,state}.json. -->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>uCentral Schema Reference</title>
+	<link rel="stylesheet" href="viewer.css">
+	<script type="module" src="viewer.mjs"></script>
+</head>
+<body>
+	<header>
+		<a class="brand" href="./">uCentral <span>Schema Reference</span></a>
+		<nav class="docs" aria-label="Schema">
+			<a data-doc="config" href="#">Configuration</a>
+			<a data-doc="state" href="#">State</a>
+		</nav>
+		<label class="version">Version <select id="version"></select></label>
+		<label class="version">Compare with <select id="compare"></select></label>
+		<input id="search" type="search" placeholder="Search fields and descriptions  ( / )" autocomplete="off">
+	</header>
+	<div class="layout">
+		<aside id="tree" aria-label="Fields"></aside>
+		<main id="detail"></main>
+	</div>
+</body>
+</html>
