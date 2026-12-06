@@ -125,10 +125,8 @@
 		}
 
 		if (ssid.encryption.proto in SAE_ALL_PROTOCOLS) {
-			if (ssid.roaming) {
+			if (ssid.roaming)
 				ssid.roaming.generate_psk = false;
-				ssid.roaming.message_exchange = 'ds';
-			}
 		}
 
 		if (ssid.roaming && ssid.encryption.proto in ["wpa", "psk", "none"]) {
