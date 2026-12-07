@@ -352,8 +352,9 @@
 		return index(["disabled", "optional", "required"], ssid.encryption.ieee80211w);
 	}
 
-	function match_sae_pwe(band) {
-		if (band == "6G")
+	function match_sae_pwe(band, crypto) {
+		/* H2E is for SAE only, EAP and OWE BSSes must not carry sae_pwe */
+		if (band == "6G" && crypto.proto == "sae")
 			return 1;
 		return '';
 	}
@@ -612,7 +613,7 @@
 
 		uci_comment(output, '### generate crypto settings');
 		uci_set_number(output, `wireless.${section}.ieee80211w`, match_ieee80211w(band));
-		uci_set_string(output, `wireless.${section}.sae_pwe`, match_sae_pwe(band));
+		uci_set_string(output, `wireless.${section}.sae_pwe`, match_sae_pwe(band, crypto));
 		uci_set_string(output, `wireless.${section}.encryption`, crypto.proto);
 		uci_set_string(output, `wireless.${section}.key`, crypto.key);
 
