@@ -92,9 +92,13 @@
 	 */
 	let untagged_ports = [];
 	let upstream_ports = [];
+	let upstream_physical_ports = {};
 	for (let i, interface in state.interfaces) {
 		if (interface.role != 'upstream')
 			continue;
+		/* A tagged swconfig upstream can render under a different netdev name. */
+		for (let port in keys(ethernet.lookup_by_interface_vlan(interface, true)))
+			upstream_physical_ports[port] = true;
 		let eth_ports = ethernet.lookup_by_interface_vlan(interface);
 		for (let port in keys(eth_ports)) {
 			/* Every port an upstream touches is off-limits to a downstream,
@@ -127,6 +131,24 @@
 	 * is complete before any interface is rendered.
 	 */
 	ethernet.reserved = upstream_ports;
+
+	/* Reject literal overlaps. Wildcards continue to select available ports. */
+	for (let interface in state.interfaces) {
+		if (interface.role != 'downstream')
+			continue;
+		for (let spec in interface.ethernet || []) {
+			for (let selector in spec.select_ports || []) {
+				if (match(selector, /[*?]/))
+					continue;
+				let port = ethernet.ports[selector]?.netdev;
+				if (!port || !(port in upstream_physical_ports))
+					continue;
+				state.strict = true;
+				error('port %s (%s) is already used by an upstream interface', selector, port);
+				return;
+			}
+		}
+	}
 
 	/*
 	 * The Morse Micro HaLow (S1G) radio can host one AP-type BSS and one mesh
