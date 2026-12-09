@@ -334,7 +334,11 @@
 	let afc_location;
 	if (radio.band == '6G')
 		fs.unlink('/tmp/afc-location-missing');
-	if (radio.band == '6G' && radio.country == 'US' && radio.he_6ghz_settings?.power_type && radio.he_6ghz_settings?.power_type != 'very-low-power') {
+	/* indoor without an AFC controller is plain LPI */
+	let power_type = radio.he_6ghz_settings?.power_type;
+	if (radio.band == '6G' && radio.country == 'US' &&
+	    (power_type == 'standard-power' ||
+	     (power_type == 'indoor-power-indoor' && radio.he_6ghz_settings?.controller))) {
 		afc = true;
 		if (!radio.he_6ghz_settings.controller ||
 		    !radio.he_6ghz_settings.serial_number ||
