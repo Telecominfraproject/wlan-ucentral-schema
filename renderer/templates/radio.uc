@@ -189,6 +189,26 @@
 		return true;
 	}
 
+	function block_channel(phy, radio) {
+		let width = radio.channel_width;
+		let span = width / 5 - 4;
+
+		if (!(width in [ 40, 80, 160 ]))
+			return 0;
+
+		for (let first in channel_list[width]) {
+			if (radio.channel < first || radio.channel > first + span)
+				continue;
+			if (!(first in phy.channels) ||
+			    (restrict.dfs && first in phy.dfs_channels) ||
+			    (radio.valid_channels && !(first in radio.valid_channels)))
+				return 0;
+			return first;
+		}
+
+		return 0;
+	}
+
 	function match_channel(phy, radio) {
 		let wanted_channel = radio.channel;
 
@@ -250,6 +270,14 @@
 			return 0;
 
 		if (index(phy.band, "5G") >= 0 && !allowed_channel(phy, radio)) {
+			let first = (radio.channel_width > 20) ? block_channel(phy, radio) : 0;
+
+			if (first && first != wanted_channel) {
+				warn("Requested channel %d is not the first channel of its %d MHz block, using %d",
+					wanted_channel, radio.channel_width, first);
+				return first;
+			}
+
 			warn("Selected radio does not support requested channel %d, falling back to ACS",
 				wanted_channel);
 			return 0;
