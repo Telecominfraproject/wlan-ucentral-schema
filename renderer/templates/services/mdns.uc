@@ -4,13 +4,27 @@
 		return services.is_present("umdns");
 	}
 
+	function can_carry_mdns(interface) {
+		// mDNS is link-local multicast, so it needs a netdev with a link
+		// layer address and a multicast domain. A broad-band uplink
+		// terminates on a cellular (raw IP, ARPHRD_NONE) or PPP netdev,
+		// which has neither, and umdns cannot even set itself up on one:
+		// it walks getifaddrs() for the interface and dereferences
+		// ifa_addr, which musl leaves NULL for a netdev that has no
+		// hardware address. umdns then dies and gets respawned without
+		// any interface configuration, so mDNS stops working on all the
+		// other interfaces as well.
+		return !interface.broad_band;
+	}
+
 	function get_mdns_interfaces() {
-		// Use all interfaces if fingerprint service is enabled
-		if (state.services?.fingerprint)
-			return state.interfaces;
-		
-		// Otherwise use only interfaces with mdns service configured
-		return services.lookup_interfaces("mdns");
+		// Use all interfaces if fingerprint service is enabled, otherwise
+		// only the interfaces that have the mdns service configured
+		let interfaces = state.services?.fingerprint ? state.interfaces :
+				 services.lookup_interfaces("mdns");
+
+		// Leave out the interfaces that cannot carry mDNS
+		return filter(interfaces ?? [], can_carry_mdns);
 	}
 
 	function has_mdns_interfaces() {
