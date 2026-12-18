@@ -2049,6 +2049,20 @@ function instantiateInterfaceIpv4(location, value, errors) {
 			obj.send_hostname = true;
 		}
 
+		function parseDhcpClientIdMode(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "auto", "global", "hardware", "none" ]))
+				push(errors, [ location, "must be one of \"auto\", \"global\", \"hardware\" or \"none\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "dhcp-client-id-mode")) {
+			obj.dhcp_client_id_mode = parseDhcpClientIdMode(location + "/dhcp-client-id-mode", value["dhcp-client-id-mode"], errors);
+		}
+
 		function parseVendorClass(location, value, errors) {
 			if (type(value) != "string")
 				push(errors, [ location, "must be of type string" ]);

@@ -36,6 +36,23 @@ properties:
     default: true
     examples:
     - true
+  dhcp-client-id-mode:
+    description: >-
+      Selects the DHCPv4 client identifier (Option 61) on an upstream interface
+      with dynamic IPv4 addressing. Omit this field to keep the existing policy.
+      "auto" uses an explicitly configured client ID, then the global DUID if
+      available, otherwise the client's hardware default. "global" prefers the
+      global DUID even if an interface client ID is configured. "hardware" uses
+      the interface MAC in Option 61. "none" suppresses automatic Option 61 so a
+      server can match a MAC reservation using the DHCP header's chaddr field.
+    type: string
+    enum:
+      - auto
+      - global
+      - hardware
+      - none
+    examples:
+      - none
   vendor-class:
     description:
       Include the provided vendor-class inside DHCP requests

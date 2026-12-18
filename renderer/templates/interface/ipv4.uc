@@ -67,6 +67,9 @@
 
 		uci_comment(output, '### generate IPv4 DHCP configuration');
 
+		if (interface.role == 'upstream' && ipv4.dhcp_client_id_mode != null)
+			uci_set_string(output, `network.${name}.sendclientid`, ipv4.dhcp_client_id_mode);
+
 		if (has_vendor_class())
 			uci_set_string(output, `network.${name}.vendorid`, ipv4.vendor_class);
 

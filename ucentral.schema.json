@@ -870,6 +870,18 @@
                         true
                     ]
                 },
+                "dhcp-client-id-mode": {
+                    "type": "string",
+                    "enum": [
+                        "auto",
+                        "global",
+                        "hardware",
+                        "none"
+                    ],
+                    "examples": [
+                        "none"
+                    ]
+                },
                 "vendor-class": {
                     "type": "string",
                     "default": "OpenLAN",
