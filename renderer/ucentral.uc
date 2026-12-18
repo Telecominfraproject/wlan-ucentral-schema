@@ -139,9 +139,13 @@ try {
 
 		ubus.call('state', 'reload');
 
-		for (let cmd in [ 'reload_config',
-				  '/etc/init.d/ratelimit reload',
-				  '/etc/init.d/dnsmasq restart',
+		system('reload_config');
+		/* a failed rate-limit reload leaves clients on stale limits; do not report success.
+		 * Images without the ratelimit package skip it, as before. */
+		if (fs.access('/etc/init.d/ratelimit') &&
+		    system('/etc/init.d/ratelimit reload') != 0)
+			push(logs, '[E] Failed to reload rate-limit settings');
+		for (let cmd in [ '/etc/init.d/dnsmasq restart',
 				  '/etc/init.d/ucentral-state restart'])
 			system(cmd);
 
